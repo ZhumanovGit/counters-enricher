@@ -418,9 +418,11 @@ func inspectSheet(sheetDoc *Node, sst []string) (*sheetFacts, error) {
 
 // addMonthSheetParams — параметры нового месячного листа.
 type addMonthSheetParams struct {
-	coldEnd   float64 // показание холодной воды на конец периода
-	hotEnd    float64 // показание горячей воды на конец периода
-	monthName string  // «Ноябрь»
+	coldEnd   float64  // показание холодной воды на конец периода
+	hotEnd    float64  // показание горячей воды на конец периода
+	coldStart *float64 // показание холодной воды на начало; nil — взять с прошлого листа
+	hotStart  *float64 // показание горячей воды на начало; nil — взять с прошлого листа
+	monthName string   // «Ноябрь»
 	year      int
 	sheetName string // «Ноябрь 26»
 }
@@ -482,11 +484,20 @@ func (d *xlsxDoc) addMonthSheet(p addMonthSheetParams) (*sheetSummary, error) {
 	// собираем новый лист
 	newSheetDoc := cloneNode(tplDoc)
 
-	// 1. показания воды: начало = конец предыдущего листа, конец = из аргументов
+	// 1. показания воды: начало — с предыдущего листа или явно заданное,
+	//    конец — из аргументов
+	coldStart := facts.cold.end
+	if p.coldStart != nil {
+		coldStart = *p.coldStart
+	}
+	hotStart := facts.hot.end
+	if p.hotStart != nil {
+		hotStart = *p.hotStart
+	}
 	refs := map[string]float64{
-		facts.cold.startRef: facts.cold.end, // C8 := F8 прошлого месяца
+		facts.cold.startRef: coldStart, // C8 := F8 прошлого месяца
 		facts.cold.endRef:   p.coldEnd,
-		facts.hot.startRef:  facts.hot.end, // C9 := F9 прошлого месяца
+		facts.hot.startRef:  hotStart, // C9 := F9 прошлого месяца
 		facts.hot.endRef:    p.hotEnd,
 	}
 	if err := setRefs(newSheetDoc, refs); err != nil {
@@ -589,9 +600,9 @@ func (d *xlsxDoc) addMonthSheet(p addMonthSheetParams) (*sheetSummary, error) {
 	return &sheetSummary{
 		sheetName: p.sheetName,
 		tplName:   tpl.name,
-		coldStart: facts.cold.end,
+		coldStart: coldStart,
 		coldEnd:   p.coldEnd,
-		hotStart:  facts.hot.end,
+		hotStart:  hotStart,
 		hotEnd:    p.hotEnd,
 	}, nil
 }

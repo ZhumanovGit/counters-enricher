@@ -1,3 +1,5 @@
 /counters-enricher
 *.xlsx
 *.xlsx.bak
+.env
+шаблон-письма.txt
